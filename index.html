@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Página móvil - ultra compatible</title>
+<style>
+:root{--btn-bg:#fcfcec;--btn-text:#000;}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+body{background-image:url('https://i.imgur.com/umhxdOx.jpeg');background-size:cover;background-position:center;display:flex;flex-direction:column}
+.safe-area{padding:12px;display:flex;flex-direction:column;flex:1}
+.top-wrap{width:100%;display:flex;justify-content:flex-start;align-items:flex-start;}
+.typing-box{max-width:96%;white-space:pre-line}
+.typing-text{display:inline-block;font-style:italic;letter-spacing:1px;line-height:1.3; font-size:26px;color:#111;text-shadow:0 1px 0 rgba(255,255,255,0.6)}
+.bottom-area{margin-top:auto;display:flex;justify-content:center;padding:18px}
+.btn{
+  background:var(--btn-bg);color:var(--btn-text);border-radius:18px;border:3px solid #000;padding:12px 18px;font-weight:700;font-size:18px;box-shadow:0 0 0 rgba(252,252,236,0);transition:box-shadow .25s,transform .12s;touch-action:manipulation
+}
+.btn.glow{animation:glow 1.2s ease-in-out infinite}
+@keyframes glow{0%{box-shadow:0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 6px 24px rgba(252,252,236,0.9);transform:translateY(-2px)}100%{box-shadow:0 0 0 rgba(0,0,0,0)}}
+.emoji{position:fixed;z-index:60;font-size:26px;pointer-events:none;user-select:none;animation-name:fall;animation-timing-function:linear;animation-fill-mode:forwards;}
+@keyframes fall{from{top:-6vh;}to{top:110vh;opacity:0;transform:rotate(360deg);}}
+.modal{position:fixed;inset:6% 6%;background:var(--btn-bg);border:4px solid #000;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;padding:12px;box-sizing:border-box}
+.modal.hidden{display:none}
+.countdown{font-size:28px;font-weight:800;margin:8px;text-align:center}
+.video-wrap{width:100%;flex:1;display:flex;align-items:center;justify-content:center}
+video{width:100%;height:auto;max-height:60vh;border:3px solid #000;background:#000}
+.repeat{margin-top:10px}
+*{box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="safe-area">
+  <div class="top-wrap">
+    <div class="typing-box" id="typingBox">
+      <span class="typing-text" id="typingText"></span>
+    </div>
+  </div>
+  <div class="bottom-area">
+    <button id="mainBtn" class="btn">𝑫𝒂𝒎𝒆 𝒄𝒍𝒊𝒄𝒌𝒌</button>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal hidden">
+  <div id="modalInner">
+    <div id="countdown" class="countdown">5</div>
+    <div id="fromText" class="typing-text" style="font-size:22px;font-weight:600;margin-bottom:8px;text-align:center"></div>
+    <div id="videoArea" class="video-wrap" style="display:none">
+      <video id="mainVideo" loop playsinline muted></video>
+    </div>
+    <div style="width:100%;display:flex;justify-content:center">
+      <button id="repeatBtn" class="btn repeat" style="display:none">repetir</button>
+    </div>
+    <div id="postText" class="typing-text" style="font-size:18px;margin-top:10px;text-align:center"></div>
+  </div>
+</div>
+
+<audio id="bgAudio" loop preload="auto" src="https://www.dropbox.com/scl/fi/c8682aezsuvkfmwcdixd1/Eres_mixed.mp3?rlkey=bs0i3nubrleqn7ql1xx6ctk9n&dl=1"></audio>
+
+<script>
+// Variables
+var textToType = '𝑯𝒐𝒍𝒂 𝑱𝒐𝒄𝒆𝒍𝒊𝒏𝒄𝒊𝒕𝒂 𝒃𝒐𝒏𝒊𝒕𝒂\n𝒑𝒂𝒓𝒂 𝒕𝒊 🫶🏼';
+var fromTextStr = '𝑫𝒆 𝑹𝒆𝒏𝒆:';
+var postTextStr = '𝑷𝒐𝒔𝒅𝒂𝒕𝒂:𝑴𝒆 𝒈𝒖𝒔𝒕𝒂 𝒆𝒔𝒕𝒆 𝒔𝒐𝒏𝒊𝒅𝒂𝒔𝒐😮‍💨';
+var typingTextEl=document.getElementById('typingText');
+var fromTextEl=document.getElementById('fromText');
+var postTextEl=document.getElementById('postText');
+var btn=document.getElementById('mainBtn');
+var modal=document.getElementById('modal');
+var countdownEl=document.getElementById('countdown');
+var video=document.getElementById('mainVideo');
+var videoArea=document.getElementById('videoArea');
+var repeatBtn=document.getElementById('repeatBtn');
+var audio=document.getElementById('bgAudio');
+var videoSrc='https://i.imgur.com/uYiwYzE.mp4';
+var typingDone=false;
+
+// Función emojis con animación CSS
+function spawnEmoji(xPercent,emoji,duration){
+  duration = duration || 5000;
+  var el=document.createElement('div');
+  el.className='emoji';
+  el.style.left=xPercent+'%';
+  el.style.fontSize=(20+Math.random()*24)+'px';
+  el.style.animationDuration=duration+'ms';
+  el.textContent=emoji;
+  document.body.appendChild(el);
+  setTimeout(function(){ el.parentNode.removeChild(el); }, duration);
+}
+
+// Lluvia de emojis múltiples
+function spawnMultipleEmojiBursts(rows,countPerRow,minDuration,maxDuration,delayBetweenRows){
+  rows=rows||5; countPerRow=countPerRow||10; minDuration=minDuration||4000; maxDuration=maxDuration||6000; delayBetweenRows=delayBetweenRows||300;
+  for(var i=0;i<rows;i++){
+    (function(row){
+      setTimeout(function(){
+        for(var j=0;j<countPerRow;j++){
+          var left=Math.random()*100;
+          var emoji = Math.random()>0.5?'🏵':'🌼';
+          var duration = minDuration + Math.random()*(maxDuration-minDuration);
+          spawnEmoji(left,emoji,duration);
+        }
+      }, row*delayBetweenRows);
+    })(i);
+  }
+}
+
+// Tipo máquina de escribir
+function typeWriter(callback){
+  typingTextEl.textContent='';
+  var chars = textToType.split('');
+  var i=0;
+  function typeNext(){
+    if(i<chars.length){
+      typingTextEl.textContent += chars[i++];
+      setTimeout(typeNext,80);
+    }else{
+      typingDone=true;
+      btn.classList.add('glow');
+      spawnMultipleEmojiBursts(5,10,4000,6000,300);
+      if(callback) callback();
+    }
+  }
+  typeNext();
+}
+
+// Escribir modal
+function typeModalTexts(callback){
+  function typeText(el,text,speed,cb){
+    el.textContent='';
+    var i=0;
+    var chars=text.split('');
+    function nextChar(){
+      if(i<chars.length){
+        el.textContent += chars[i++];
+        setTimeout(nextChar,speed);
+      }else{
+        if(cb) cb();
+      }
+    }
+    nextChar();
+  }
+  typeText(fromTextEl,fromTextStr,80,function(){
+    typeText(postTextEl,postTextStr,60,callback);
+  });
+}
+
+function resetAll(){
+  modal.className='modal hidden';
+  fromTextEl.textContent='';
+  postTextEl.textContent='';
+  videoArea.style.display='none';
+  video.pause(); video.removeAttribute('src'); video.load();
+  countdownEl.style.display='block';
+  countdownEl.innerHTML='5';
+  btn.style.display='flex'; btn.disabled=false; btn.className='btn';
+  typingDone=false;
+  audio.currentTime=0;
+  typeWriter();
+}
+
+// Evento click
+btn.onclick=function(){
+  if(!typingDone) return;
+  btn.className='btn';
+  spawnMultipleEmojiBursts(5,10,4000,6000,300);
+  modal.className='modal';
+  var time=5;
+  countdownEl.innerHTML=time;
+  var emojiInterval=setInterval(function(){
+    spawnEmoji(Math.random()*100,Math.random()>0.5?'🏵':'🌼',6000);
+  },200);
+  var timerInterval=setInterval(function(){
+    time--;
+    if(time>=0) countdownEl.innerHTML=time;
+    if(time<0){
+      clearInterval(timerInterval); clearInterval(emojiInterval);
+      showVideoAndRepeat();
+    }
+  },1000);
+};
+
+function showVideoAndRepeat(){
+  countdownEl.style.display='none';
+  videoArea.style.display='flex';
+  video.src=videoSrc;
+  video.loop=true;
+  video.muted=false;
+  video.play();
+  typeModalTexts();
+  repeatBtn.style.display='inline-block';
+  repeatBtn.onclick=function(){ audio.currentTime=0; audio.play(); resetAll(); };
+}
+
+// Inicio
+btn.style.display='none';
+typeWriter(function(){ btn.style.display='inline-block'; });
+document.addEventListener('click',function(){ if(audio.paused){ audio.play(); } },false);
+</script>
+</body>
+</html>
